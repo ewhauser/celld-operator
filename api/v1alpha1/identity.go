@@ -2,9 +2,9 @@ package v1alpha1
 
 import (
 	"fmt"
-	"net/url"
 	"regexp"
 	"strconv"
+	"strings"
 )
 
 // WorkloadTokenPort is the loopback port where celld serves projected tokens
@@ -36,6 +36,9 @@ type IdentitySpec struct {
 }
 
 // ProjectedToken is one audience-bound ServiceAccount token.
+// Keep these rules synchronized with validateIdentity.
+// +kubebuilder:validation:XValidation:rule="!self.audience.matches('^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*@')",message="audience may not carry credentials"
+// +kubebuilder:validation:XValidation:rule="!(self.audience.lowerAscii().matches('^(https://)?kubernetes[.]default([.]svc([.].*)?)?/?$') || self.audience.lowerAscii() in ['api', 'sts.amazonaws.com', 'pods.eks.amazonaws.com', 'api://azureadtokenexchange'] || self.audience.lowerAscii().endsWith('.svc.id.goog'))",message="audience is reserved for the Kubernetes API server or a cloud identity exchange"
 type ProjectedToken struct {
 	// Name in the loopback URL path. Lowercase letters, digits and '-',
 	// starting with a letter.
@@ -75,7 +78,26 @@ type ProjectedTokenStatus struct {
 	URL string `json:"url"`
 }
 
-var projectedTokenName = regexp.MustCompile(`^[a-z]([-a-z0-9]*[a-z0-9])?$`)
+var (
+	projectedTokenName = regexp.MustCompile(`^[a-z]([-a-z0-9]*[a-z0-9])?$`)
+	audienceUserinfo   = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*@`)
+	apiServerAudience  = regexp.MustCompile(`^(https://)?kubernetes\.default(\.svc(\..*)?)?/?$`)
+	// Audiences that unlock the ServiceAccount's own identity rather than a
+	// callback: the API server and the cloud identity exchanges (EKS IRSA,
+	// EKS Pod Identity, Azure workload identity). A Worker holding one could
+	// act as the fleet's ServiceAccount or its cloud role.
+	reservedAudiences = map[string]bool{
+		"api": true, "sts.amazonaws.com": true, "pods.eks.amazonaws.com": true,
+		"api://azureadtokenexchange": true,
+	}
+)
+
+// reservedAudience reports audiences a fleet may not request. Clusters with a
+// custom --api-audiences need their own admission policy for those values.
+func reservedAudience(audience string) bool {
+	a := strings.ToLower(audience)
+	return apiServerAudience.MatchString(a) || reservedAudiences[a] || strings.HasSuffix(a, ".svc.id.goog")
+}
 
 // Expiration returns the requested lifetime with its default.
 func (t ProjectedToken) Expiration() int64 {
@@ -104,8 +126,11 @@ func validateIdentity(identity *IdentitySpec) error {
 		if t.Audience == "" || len(t.Audience) > 1024 {
 			return fmt.Errorf("identity.projectedTokens %q audience must be 1-1024 bytes", t.Name)
 		}
-		if u, err := url.Parse(t.Audience); err == nil && u.Scheme != "" && u.User != nil {
+		if audienceUserinfo.MatchString(t.Audience) {
 			return fmt.Errorf("identity.projectedTokens %q audience may not carry credentials", t.Name)
+		}
+		if reservedAudience(t.Audience) {
+			return fmt.Errorf("identity.projectedTokens %q audience %q is reserved for the Kubernetes API server or a cloud identity exchange", t.Name, t.Audience)
 		}
 		if e := t.ExpirationSeconds; e != 0 && (e < 600 || e > 86400) {
 			return fmt.Errorf("identity.projectedTokens %q expirationSeconds must be between 600 and 86400", t.Name)

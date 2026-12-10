@@ -526,8 +526,9 @@ spec:
                       Needs a celld that serves workload tokens. Adding, changing or removing
                       an entry rolls members one at a time.
                     items:
-                      description: ProjectedToken is one audience-bound ServiceAccount
-                        token.
+                      description: |-
+                        ProjectedToken is one audience-bound ServiceAccount token.
+                        Keep these rules synchronized with validateIdentity.
                       properties:
                         audience:
                           description: |-
@@ -557,6 +558,15 @@ spec:
                       - audience
                       - name
                       type: object
+                      x-kubernetes-validations:
+                      - message: audience may not carry credentials
+                        rule: '!self.audience.matches(''^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*@'')'
+                      - message: audience is reserved for the Kubernetes API server
+                          or a cloud identity exchange
+                        rule: '!(self.audience.lowerAscii().matches(''^(https://)?kubernetes[.]default([.]svc([.].*)?)?/?$'')
+                          || self.audience.lowerAscii() in [''api'', ''sts.amazonaws.com'',
+                          ''pods.eks.amazonaws.com'', ''api://azureadtokenexchange'']
+                          || self.audience.lowerAscii().endsWith(''.svc.id.goog''))'
                     maxItems: 8
                     type: array
                     x-kubernetes-list-map-keys:

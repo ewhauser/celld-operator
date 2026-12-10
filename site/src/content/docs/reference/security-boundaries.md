@@ -39,7 +39,7 @@ reclaim policy or grant itself cloud credentials.
 | 8080 application | Same-namespace Pods labeled `celld.eric.dev/client-of: <fleet>`, plus explicitly selected routing data-plane Pods when enabled. |
 | 8081 celld internal | Same-fleet peers and trusted operator-namespace Pods. |
 | 8082 health / 8084 metrics | Operator probes and configured monitoring; restrict with your cluster policy. |
-| 127.0.0.1:9095 workload tokens | Only processes in the member Pod, when `spec.identity.projectedTokens` is set. It is not a container port. Every Worker on the fleet can fetch every token. |
+| 127.0.0.1:9095 workload tokens | Processes in the member Pod (every Worker and any sidecar) and anyone with `pods/portforward`, when `spec.identity.projectedTokens` is set. It is not a container port. Requests need `Celld-Workload-Token: 1`. |
 
 Generated NetworkPolicy requires an enforcing CNI. The operator's enforcement
 flag is an administrator attestation, not a network implementation. Never expose

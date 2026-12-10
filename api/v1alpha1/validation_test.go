@@ -242,6 +242,14 @@ func TestIdentityValidation(t *testing.T) {
 		"short expiration": {{Name: "a", Audience: "a", ExpirationSeconds: 599}},
 		"long expiration":  {{Name: "a", Audience: "a", ExpirationSeconds: 86401}},
 		"credentials":      {{Name: "a", Audience: "https://user:pw@example.com"}},
+		"api server":       {{Name: "a", Audience: "https://kubernetes.default.svc"}},
+		"api server local": {{Name: "a", Audience: "https://kubernetes.default.svc.cluster.local"}},
+		"api server short": {{Name: "a", Audience: "kubernetes.default.svc"}},
+		"api":              {{Name: "a", Audience: "api"}},
+		"irsa":             {{Name: "a", Audience: "STS.amazonaws.com"}},
+		"pod identity":     {{Name: "a", Audience: "pods.eks.amazonaws.com"}},
+		"azure":            {{Name: "a", Audience: "api://AzureADTokenExchange"}},
+		"gke":              {{Name: "a", Audience: "my-project.svc.id.goog"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := valid()
