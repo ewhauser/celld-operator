@@ -58,6 +58,7 @@ func reservationJSON(f *fleet.CelldFleet, keepExport bool) []byte {
 	spec.Routing = nil
 	spec.Mesh = nil
 	spec.PodAnnotations = nil
+	spec.Identity = nil
 	spec.RuntimeImage = ""
 	spec.Maintenance = nil
 	if !keepExport {
@@ -335,6 +336,7 @@ func (r *Reconciler) report(ctx context.Context, f *fleet.CelldFleet, h *loadedS
 	if provisioned {
 		f.Status.Reservation = reservationName(f)
 	}
+	f.Status.Identity = identityStatus(f.Spec.Identity)
 	f.Status.ObservedGeneration = f.Generation
 	observed := emptyWorkload(f)
 	var ready int32

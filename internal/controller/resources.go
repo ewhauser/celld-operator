@@ -151,6 +151,7 @@ func podTemplate(f *fleet.CelldFleet, opts Options) corev1.PodTemplateSpec {
 		}
 	}
 	env = append(env, exportEnv(s.Export)...)
+	env = append(env, workloadTokenEnv(s.Identity)...)
 	spread := corev1.TopologySpreadConstraint{
 		MaxSkew:            1,
 		TopologyKey:        corev1.LabelTopologyZone,
@@ -236,6 +237,10 @@ func podTemplate(f *fleet.CelldFleet, opts Options) corev1.PodTemplateSpec {
 			DefaultMode: new(int32(0o440)),
 		}})
 		pod.Containers[0].VolumeMounts = append(pod.Containers[0].VolumeMounts, corev1.VolumeMount{Name: exportKafkaVolume, MountPath: exportKafkaDir, ReadOnly: true})
+	}
+	if v := workloadTokenVolume(s.Identity); v != nil {
+		pod.Volumes = append(pod.Volumes, *v)
+		pod.Containers[0].VolumeMounts = append(pod.Containers[0].VolumeMounts, corev1.VolumeMount{Name: workloadTokenVolumeName, MountPath: workloadTokenDir, ReadOnly: true})
 	}
 	if orderedBucket(f) {
 		pod.SchedulingGates = []corev1.PodSchedulingGate{{Name: bucketZoneGate}}
