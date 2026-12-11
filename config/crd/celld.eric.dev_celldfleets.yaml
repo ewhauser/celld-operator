@@ -268,7 +268,8 @@ spec:
                   rule: self.all(e, !(['CELLD_NODE','CELLD_ADVERTISE','CELLD_BUCKET','CELLD_DURABILITY','CELLD_ADDR','CELLD_INTERNAL_ADDR','CELLD_WATCH','CELLD_TTL_MS','CELLD_SHUTDOWN_TOTAL_MS','CELLD_TOKIO_THREADS','CELLD_MAX_RESIDENT_CELLS','CELLD_IDLE_EVICT_S'].exists(n,
                     n == e.name) || e.name.startsWith('CELLD_REEXEC_') || e.name.startsWith('CELLD_OTEL')
                     || e.name.startsWith('CELLD_EXPORT') || e.name.startsWith('CELLD_UNSAFE_')
-                    || e.name.startsWith('CELLD_TEST_') || e.name.startsWith('CELLD_STRICT_')))
+                    || e.name.startsWith('CELLD_TEST_') || e.name.startsWith('CELLD_STRICT_')
+                    || e.name.startsWith('CELLD_WORKLOAD_TOKEN')))
               execution:
                 description: |-
                   Per-fleet runtime sizing. A change rolls the fleet one member at a time.
@@ -510,6 +511,68 @@ spec:
                 - message: maxRecordBytes must not exceed queueBytes
                   rule: '!has(self.maxRecordBytes) || !has(self.queueBytes) || self.maxRecordBytes
                     <= self.queueBytes'
+              identity:
+                description: |-
+                  Optional workload identity for outbound calls from Workers. A change
+                  rolls the fleet one member at a time.
+                properties:
+                  projectedTokens:
+                    description: |-
+                      Audience-bound Kubernetes ServiceAccount tokens for the fleet's
+                      serviceAccountName. The kubelet projects and rotates each token, and
+                      celld serves it to Workers on loopback only, at
+                      http://127.0.0.1:9095/tokens/<name>. Every Worker on the fleet can fetch
+                      every token, so use this only on fleets that run trusted scripts.
+                      Needs a celld that serves workload tokens. Adding, changing or removing
+                      an entry rolls members one at a time.
+                    items:
+                      description: |-
+                        ProjectedToken is one audience-bound ServiceAccount token.
+                        Keep these rules synchronized with validateIdentity.
+                      properties:
+                        audience:
+                          description: |-
+                            Audience the token is bound to, normally the URL or identifier the
+                            receiving service verifies.
+                          maxLength: 1024
+                          minLength: 1
+                          type: string
+                        expirationSeconds:
+                          default: 3600
+                          description: |-
+                            Requested lifetime. The kubelet refreshes the token at 80% of it.
+                            Kubernetes requires at least 600 seconds.
+                          format: int64
+                          maximum: 86400
+                          minimum: 600
+                          type: integer
+                        name:
+                          description: |-
+                            Name in the loopback URL path. Lowercase letters, digits and '-',
+                            starting with a letter.
+                          maxLength: 63
+                          minLength: 1
+                          pattern: ^[a-z]([-a-z0-9]*[a-z0-9])?$
+                          type: string
+                      required:
+                      - audience
+                      - name
+                      type: object
+                      x-kubernetes-validations:
+                      - message: audience may not carry credentials
+                        rule: '!self.audience.matches(''^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*@'')'
+                      - message: audience is reserved for the Kubernetes API server
+                          or a cloud identity exchange
+                        rule: '!(self.audience.lowerAscii().matches(''^(https://)?kubernetes[.]default([.]svc([.].*)?)?/?$'')
+                          || self.audience.lowerAscii() in [''api'', ''sts.amazonaws.com'',
+                          ''pods.eks.amazonaws.com'', ''api://azureadtokenexchange'']
+                          || self.audience.lowerAscii().endsWith(''.svc.id.goog''))'
+                    maxItems: 8
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
+                type: object
               lifecycle:
                 description: |-
                   Per-fleet shutdown and termination budgets. A change rolls the fleet one
@@ -1701,6 +1764,33 @@ spec:
                 description: Enabled capacity-policy target, otherwise spec.replicas.
                 format: int32
                 type: integer
+              identity:
+                description: Audiences the fleet's Workers can obtain tokens for.
+                properties:
+                  projectedTokens:
+                    description: Tokens in the generation this status reflects.
+                    items:
+                      description: ProjectedTokenStatus is one token a Worker can
+                        fetch.
+                      properties:
+                        audience:
+                          type: string
+                        name:
+                          type: string
+                        url:
+                          description: Loopback URL Workers fetch the current token
+                            from.
+                          type: string
+                      required:
+                      - audience
+                      - name
+                      - url
+                      type: object
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
+                type: object
               joiningReplicas:
                 description: Observed non-terminating Pods that are not ready yet.
                 format: int32

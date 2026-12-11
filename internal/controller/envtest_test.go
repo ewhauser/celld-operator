@@ -492,6 +492,53 @@ func TestEnvtestPodAnnotationsAdmission(t *testing.T) {
 	}
 }
 
+// The CRD bounds projected tokens and keeps env off celld's token listener.
+func TestEnvtestIdentityAdmission(t *testing.T) {
+	c := envtestClient(t)
+	ctx := t.Context()
+	ns := fmt.Sprintf("identity-%d", envtestSeq.Add(1))
+	if err := c.Create(ctx, &corev1.Namespace{Name: ns}); err != nil {
+		t.Fatal(err)
+	}
+	base := func(name string) *fleet.CelldFleet {
+		return &fleet.CelldFleet{Name: name, Namespace: ns, Spec: fleet.CelldFleetSpec{
+			Profile: "Bucket", ServiceAccountName: "runtime",
+			Storage:   fleet.StorageSpec{Bucket: "bucket-" + ns + "-" + name, Region: "us-east-1"},
+			Placement: fleet.PlacementSpec{AZCount: 1, Zones: []string{"us-east-1a"}},
+		}}
+	}
+	for name, mutate := range map[string]func(*fleet.CelldFleet){
+		"bad name":         func(f *fleet.CelldFleet) { f.Spec.Identity.ProjectedTokens[0].Name = "Bad_Name" },
+		"short expiration": func(f *fleet.CelldFleet) { f.Spec.Identity.ProjectedTokens[0].ExpirationSeconds = 60 },
+		"duplicate": func(f *fleet.CelldFleet) {
+			f.Spec.Identity.ProjectedTokens = append(f.Spec.Identity.ProjectedTokens, f.Spec.Identity.ProjectedTokens[0])
+		},
+		"env listener": func(f *fleet.CelldFleet) {
+			f.Spec.Env = []fleet.FleetEnvVar{{Name: "CELLD_WORKLOAD_TOKEN_LISTEN", Value: new("0.0.0.0:9095")}}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := base("invalid")
+			f.Spec.Identity = &fleet.IdentitySpec{ProjectedTokens: []fleet.ProjectedToken{{Name: "callback", Audience: "https://mesh.example/ns/app"}}}
+			mutate(f)
+			if err := c.Create(ctx, f); !apierrors.IsInvalid(err) {
+				t.Fatalf("admission accepted %s: %v", name, err)
+			}
+		})
+	}
+	f := base("plain")
+	if err := c.Create(ctx, f); err != nil {
+		t.Fatal(err)
+	}
+	f.Spec.Identity = &fleet.IdentitySpec{ProjectedTokens: []fleet.ProjectedToken{{Name: "callback", Audience: "https://mesh.example/ns/app"}}}
+	if err := c.Update(ctx, f); err != nil {
+		t.Fatalf("adding identity after creation rejected: %v", err)
+	}
+	if f.Spec.Identity.ProjectedTokens[0].ExpirationSeconds != 3600 {
+		t.Fatalf("expirationSeconds default = %d", f.Spec.Identity.ProjectedTokens[0].ExpirationSeconds)
+	}
+}
+
 // The /scale subresource is served by the API server from the CRD definition.
 // An HPA reads status.replicas and the selector and writes spec.replicas.
 func TestEnvtestScaleSubresource(t *testing.T) {
