@@ -227,3 +227,41 @@ func TestPodAnnotationsValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestIdentityValidation(t *testing.T) {
+	f := valid()
+	f.Spec.Identity = &IdentitySpec{ProjectedTokens: []ProjectedToken{{Name: "callback", Audience: "https://mesh.example/ns/app", ExpirationSeconds: 600}}}
+	if err := f.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for name, tokens := range map[string][]ProjectedToken{
+		"bad name":         {{Name: "../x", Audience: "a"}},
+		"leading digit":    {{Name: "1x", Audience: "a"}},
+		"duplicate":        {{Name: "a", Audience: "a"}, {Name: "a", Audience: "b"}},
+		"empty audience":   {{Name: "a"}},
+		"short expiration": {{Name: "a", Audience: "a", ExpirationSeconds: 599}},
+		"long expiration":  {{Name: "a", Audience: "a", ExpirationSeconds: 86401}},
+		"credentials":      {{Name: "a", Audience: "https://user:pw@example.com"}},
+		"api server":       {{Name: "a", Audience: "https://kubernetes.default.svc"}},
+		"api server local": {{Name: "a", Audience: "https://kubernetes.default.svc.cluster.local"}},
+		"api server short": {{Name: "a", Audience: "kubernetes.default.svc"}},
+		"api":              {{Name: "a", Audience: "api"}},
+		"irsa":             {{Name: "a", Audience: "STS.amazonaws.com"}},
+		"pod identity":     {{Name: "a", Audience: "pods.eks.amazonaws.com"}},
+		"azure":            {{Name: "a", Audience: "api://AzureADTokenExchange"}},
+		"gke":              {{Name: "a", Audience: "my-project.svc.id.goog"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := valid()
+			f.Spec.Identity = &IdentitySpec{ProjectedTokens: tokens}
+			if err := f.Validate(); err == nil {
+				t.Fatal("accepted invalid identity")
+			}
+		})
+	}
+	f = valid()
+	f.Spec.Env = []FleetEnvVar{{Name: "CELLD_WORKLOAD_TOKEN_LISTEN", Value: new("0.0.0.0:9095")}}
+	if err := f.Validate(); err == nil {
+		t.Fatal("env may not override the workload token listener")
+	}
+}

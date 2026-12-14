@@ -18,7 +18,7 @@ IAM roles, worker nodes and EBS CSI, remains administrator-owned.
 
 The mutable request fields are `replicas`, `capacity`, `runtimeImage`,
 `maintenance`, `export`, `routing`, `mesh`, `execution`, `lifecycle`, `env`,
-`telemetry` and `podAnnotations`. Profile, service account, storage, layout and placement are fixed
+`telemetry`, `podAnnotations` and `identity`. Profile, service account, storage, layout and placement are fixed
 at creation. `maintenance.paused` stops new
 workload changes. A new `restartToken` requests a same-version restart. Restarts
 and upgrades are one-member rolling updates for both profiles;
@@ -198,6 +198,50 @@ Keys under `celld.eric.dev/` and the two Istio annotations `spec.mesh` sets
 `traffic.sidecar.istio.io/excludeOutboundIPRanges`) are reserved. The field is
 not part of the storage reservation, so it may be added, changed or removed on a
 live fleet; each change rolls members one at a time.
+
+`spec.identity.projectedTokens` gives Workers audience-bound Kubernetes
+ServiceAccount tokens for outbound calls, such as a workflow callback to a
+service that verifies tokens with OIDC. It replaces a long-lived shared secret
+in `env`:
+
+```yaml
+spec:
+  identity:
+    projectedTokens:
+      - name: callback
+        audience: https://mesh.example/apps/workflow
+        expirationSeconds: 600   # default 3600, 600 to 86400
+```
+
+For each entry the operator adds a `serviceAccountToken` source for the fleet's
+`serviceAccountName` to one projected volume, mounted read-only at
+`/var/run/celld/tokens/<name>/token`. `automountServiceAccountToken` stays off,
+so the Pod never holds an API-server token. celld serves the current token to
+Workers at `http://127.0.0.1:9095/tokens/<name>` and reads the file again on
+every request, so the kubelet's rotation needs no restart. The listener is
+loopback only and is not a container port, so it is reachable from neither the
+application nor the peer port. Pass the URL to a script as an ordinary var, for
+example `WORKFLOW_CALLBACK_TOKEN_URL`, and fetch it before each call with the
+header `Celld-Workload-Token: 1`. celld refuses a request without it, or with
+another `Host`, so a Worker tricked into following a redirect to the URL cannot
+leak a token.
+`status.identity.projectedTokens` lists each name, audience and URL, as a record
+of what the fleet's Workers can call.
+
+Every Worker on the fleet can fetch every token, so use `projectedTokens` only
+on fleets that run trusted scripts. Other containers in the Pod, such as a mesh
+sidecar, and anyone with `pods/portforward` in the namespace can reach the
+listener too. Audiences that would hand out the ServiceAccount's own identity
+are refused: the Kubernetes API server (`kubernetes.default.svc` forms and
+`api`), EKS IRSA (`sts.amazonaws.com`), EKS Pod Identity
+(`pods.eks.amazonaws.com`), Azure workload identity
+(`api://AzureADTokenExchange`) and GKE workload identity (`*.svc.id.goog`). A
+cluster with a custom `--api-audiences` should block those values with its own
+admission policy. The field needs a celld that serves
+workload tokens; an older runtime ignores the settings and Workers get a refused
+connection. `CELLD_WORKLOAD_TOKEN*` is reserved in `env`. The field is not part of
+the storage reservation, so it may be added, changed or removed on a live fleet;
+each change rolls members one at a time.
 
 `spec.routing` optionally creates one Gateway API v1 HTTPRoute or a standard
 Ingress, named `FLEET-routing`. Both forward `/` for explicit `hostnames` to

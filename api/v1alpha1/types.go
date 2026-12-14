@@ -93,7 +93,7 @@ type CelldFleetSpec struct {
 	// +kubebuilder:validation:MaxItems=32
 	// +listType=map
 	// +listMapKey=name
-	// +kubebuilder:validation:XValidation:rule="self.all(e, !(['CELLD_NODE','CELLD_ADVERTISE','CELLD_BUCKET','CELLD_DURABILITY','CELLD_ADDR','CELLD_INTERNAL_ADDR','CELLD_WATCH','CELLD_TTL_MS','CELLD_SHUTDOWN_TOTAL_MS','CELLD_TOKIO_THREADS','CELLD_MAX_RESIDENT_CELLS','CELLD_IDLE_EVICT_S'].exists(n, n == e.name) || e.name.startsWith('CELLD_REEXEC_') || e.name.startsWith('CELLD_OTEL') || e.name.startsWith('CELLD_EXPORT') || e.name.startsWith('CELLD_UNSAFE_') || e.name.startsWith('CELLD_TEST_') || e.name.startsWith('CELLD_STRICT_')))",message="env may not override operator-owned or reserved celld variables"
+	// +kubebuilder:validation:XValidation:rule="self.all(e, !(['CELLD_NODE','CELLD_ADVERTISE','CELLD_BUCKET','CELLD_DURABILITY','CELLD_ADDR','CELLD_INTERNAL_ADDR','CELLD_WATCH','CELLD_TTL_MS','CELLD_SHUTDOWN_TOTAL_MS','CELLD_TOKIO_THREADS','CELLD_MAX_RESIDENT_CELLS','CELLD_IDLE_EVICT_S'].exists(n, n == e.name) || e.name.startsWith('CELLD_REEXEC_') || e.name.startsWith('CELLD_OTEL') || e.name.startsWith('CELLD_EXPORT') || e.name.startsWith('CELLD_UNSAFE_') || e.name.startsWith('CELLD_TEST_') || e.name.startsWith('CELLD_STRICT_') || e.name.startsWith('CELLD_WORKLOAD_TOKEN')))",message="env may not override operator-owned or reserved celld variables"
 	Env []FleetEnvVar `json:"env,omitempty"`
 	// Optional OTLP collector; omission leaves telemetry disabled. A change
 	// rolls the fleet one member at a time.
@@ -123,6 +123,10 @@ type CelldFleetSpec struct {
 	// +kubebuilder:validation:MaxProperties=32
 	// +kubebuilder:validation:XValidation:rule="self.all(k, !(k.startsWith('celld.eric.dev/') || k in ['sidecar.istio.io/nativeSidecar','traffic.sidecar.istio.io/excludeOutboundIPRanges']))",message="podAnnotations may not set operator-owned annotations"
 	PodAnnotations map[string]string `json:"podAnnotations,omitempty"`
+	// Optional workload identity for outbound calls from Workers. A change
+	// rolls the fleet one member at a time.
+	// +optional
+	Identity *IdentitySpec `json:"identity,omitempty"`
 }
 
 // MeshSpec places fleet members in a service mesh.
@@ -445,6 +449,9 @@ type CelldFleetStatus struct {
 	// Read-only application deployment observations, independent of lifecycle readiness.
 	// +optional
 	Application *ApplicationStatus `json:"application,omitempty"`
+	// Audiences the fleet's Workers can obtain tokens for.
+	// +optional
+	Identity *IdentityStatus `json:"identity,omitempty"`
 	// Replicas and LabelSelector serve the /scale subresource: non-terminal pods
 	// of this fleet, including terminating ones, and the selector that matches
 	// exactly them. They never express permission to scale.

@@ -89,6 +89,9 @@ func (f *CelldFleet) ValidateRuntime() error {
 	if err := validatePodAnnotations(s.PodAnnotations); err != nil {
 		return err
 	}
+	if err := validateIdentity(s.Identity); err != nil {
+		return err
+	}
 	switch {
 	case s.BucketWorkload != "" && s.BucketWorkload != "Deployment" && s.BucketWorkload != "Ordered":
 		return fmt.Errorf("bucketWorkload must be Deployment or Ordered")
