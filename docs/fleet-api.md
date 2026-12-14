@@ -237,9 +237,9 @@ are refused: the Kubernetes API server (`kubernetes.default.svc` forms and
 (`pods.eks.amazonaws.com`), Azure workload identity
 (`api://AzureADTokenExchange`) and GKE workload identity (`*.svc.id.goog`). A
 cluster with a custom `--api-audiences` should block those values with its own
-admission policy. The field needs a celld that serves
-workload tokens; an older runtime ignores the settings and Workers get a refused
-connection. `CELLD_WORKLOAD_TOKEN*` is reserved in `env`. The field is not part of
+admission policy. The field needs celld
+`v0.6.3-ewhauser.2` or later; an older runtime ignores the settings and Workers
+get a refused connection. `CELLD_WORKLOAD_TOKEN*` is reserved in `env`. The field is not part of
 the storage reservation, so it may be added, changed or removed on a live fleet;
 each change rolls members one at a time.
 

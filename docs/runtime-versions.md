@@ -45,41 +45,64 @@ later.
 
 ## Published fork artifact
 
-Release `v0.6.1-ewhauser.3` publishes a standard Linux amd64/arm64 image
+Release `v0.6.3-ewhauser.2` publishes a standard Linux amd64/arm64 image
 index, used by the operator's integration and release qualification and
 recommended for fleets that do not need Kafka export:
+
+```text
+ghcr.io/ewhauser/celld@sha256:NEWDIGEST
+```
+
+The standard image includes the bucket export sink. Export remains disabled
+unless configured. The source revision is
+`1fde2e840598656eeee973798a1ed04e6be6a4d6`, and the image is also tagged
+`sha-1fde2e840598656eeee973798a1ed04e6be6a4d6`.
+Native standard and Kafka binaries, build records, and checksums are attached to
+the [fork release](https://github.com/ewhauser/celld/releases/tag/v0.6.3-ewhauser.2).
+
+The release is based on upstream v0.6.3 and keeps every fork change through
+`0.6.2-ewhauser.5`, including MSK IAM sign-in for the Kafka sink. It adds the
+loopback workload token endpoint that `spec.identity.projectedTokens` needs.
+Upstream v0.6.3 brings TLS root and rustls fixes and refuses to acquire a cell
+whose ownership record is missing while its LTX is still in the bucket. The
+fork notes document no storage-format or protocol change from
+`0.6.2-ewhauser` builds. Follow the source/target qualification requirements
+above before upgrading a deployed fleet.
+
+### Kafka variant
+
+For `spec.export.sink: Kafka`, explicitly select the
+`v0.6.3-ewhauser.2-kafka` variant, built with `export-kafka`:
+
+```text
+ghcr.io/ewhauser/celld@sha256:NEWKAFKADIGEST
+```
+
+This Linux amd64/arm64 index supports both bucket and Kafka sinks and comes
+from the same source revision as the standard image. It is also tagged
+`sha-1fde2e840598656eeee973798a1ed04e6be6a4d6-kafka`.
+The [Kafka example](../config/samples/export-kafka.yaml) pins this variant.
+Other fleets should use the standard image above; the operator does not
+switch runtime images automatically when export settings change.
+
+### v0.6.1-ewhauser.3
+
+Release `v0.6.1-ewhauser.3` was the previous recommended artifact. Its standard
+Linux amd64/arm64 index is:
 
 ```text
 ghcr.io/ewhauser/celld@sha256:1c0d854cd2af39fa439f163d5b88a19c7bccefd25fe35e2c0e1f43b3d886f424
 ```
 
-The standard image includes the bucket export sink. Export remains disabled
-unless configured. The source revision is
-`5fa3bd04cefd08169dd49a9cf9cf46d65faaa775`, and the image is also tagged
-`sha-5fa3bd04cefd08169dd49a9cf9cf46d65faaa775`.
-Native standard and Kafka binaries, build records, and checksums are attached to
-the [fork release](https://github.com/ewhauser/celld/releases/tag/v0.6.1-ewhauser.3).
-
-The release retains the `0.6.1-ewhauser.2` storage and export improvements.
-Kafka artifact availability introduces no storage-format change; existing
-`0.6.1-ewhauser` fleets can roll to this runtime. Follow the source/target
-qualification requirements above before upgrading a deployed fleet.
-
-### Kafka variant
-
-For `spec.export.sink: Kafka`, explicitly select the
-`v0.6.1-ewhauser.3-kafka` variant, built with `export-kafka`:
+Its `-kafka` variant is:
 
 ```text
 ghcr.io/ewhauser/celld@sha256:d880dae9f8e14d55740fbcf361d01e32cefca113b631a6e9cf99f5f1f1edbc4e
 ```
 
-This Linux amd64/arm64 index supports both bucket and Kafka sinks and comes
-from the same source revision as the standard image. It is also tagged
-`sha-5fa3bd04cefd08169dd49a9cf9cf46d65faaa775-kafka`.
-The [Kafka example](../config/samples/export-kafka.yaml) pins this variant.
-Other fleets should use the standard image above; the operator does not
-switch runtime images automatically when export settings change.
+Both come from source revision `5fa3bd04cefd08169dd49a9cf9cf46d65faaa775`.
+It has no workload token endpoint, and its Kafka sink has no MSK IAM sign-in.
+See the [fork release](https://github.com/ewhauser/celld/releases/tag/v0.6.1-ewhauser.3).
 
 ### v0.6.1-ewhauser.1
 

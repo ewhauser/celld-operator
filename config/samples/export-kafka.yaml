@@ -6,8 +6,8 @@ metadata:
 spec:
   profile: Bucket
   replicas: 3
-  # v0.6.1-ewhauser.3 Kafka variant, built with export-kafka.
-  runtimeImage: ghcr.io/ewhauser/celld@sha256:d880dae9f8e14d55740fbcf361d01e32cefca113b631a6e9cf99f5f1f1edbc4e
+  # v0.6.3-ewhauser.2 Kafka variant, built with export-kafka.
+  runtimeImage: ghcr.io/ewhauser/celld@sha256:NEWKAFKADIGEST
   serviceAccountName: runtime
   storage:
     bucket: replace-with-dedicated-bucket

@@ -523,7 +523,7 @@ spec:
                       celld serves it to Workers on loopback only, at
                       http://127.0.0.1:9095/tokens/<name>. Every Worker on the fleet can fetch
                       every token, so use this only on fleets that run trusted scripts.
-                      Needs a celld that serves workload tokens. Adding, changing or removing
+                      Needs celld v0.6.3-ewhauser.2 or later. Adding, changing or removing
                       an entry rolls members one at a time.
                     items:
                       description: |-

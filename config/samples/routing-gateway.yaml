@@ -5,7 +5,7 @@ metadata:
   name: routed-example
   namespace: default
 spec:
-  runtimeImage: ghcr.io/ewhauser/celld@sha256:1c0d854cd2af39fa439f163d5b88a19c7bccefd25fe35e2c0e1f43b3d886f424
+  runtimeImage: ghcr.io/ewhauser/celld@sha256:NEWDIGEST
   profile: Bucket
   bucketWorkload: Ordered
   replicas: 3
