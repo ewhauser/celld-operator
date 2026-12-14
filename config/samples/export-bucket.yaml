@@ -7,7 +7,7 @@ spec:
   profile: Bucket
   replicas: 3
   # Replace with a fork release that ships change export; none does yet.
-  runtimeImage: ghcr.io/ewhauser/celld@sha256:NEWDIGEST
+  runtimeImage: ghcr.io/ewhauser/celld@sha256:752dbd43844c509810ef93c63e511820d4f8d01cf128e43564bf01f81978cdfb
   serviceAccountName: runtime
   storage:
     bucket: replace-with-dedicated-bucket

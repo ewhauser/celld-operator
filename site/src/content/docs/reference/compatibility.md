@@ -17,7 +17,7 @@ The [fork release](https://github.com/ewhauser/celld/releases/tag/v0.6.3-ewhause
 is based on upstream v0.6.3. Its standard Linux amd64/arm64 index is:
 
 ```text
-ghcr.io/ewhauser/celld@sha256:NEWDIGEST
+ghcr.io/ewhauser/celld@sha256:752dbd43844c509810ef93c63e511820d4f8d01cf128e43564bf01f81978cdfb
 ```
 
 The source revision is `1fde2e840598656eeee973798a1ed04e6be6a4d6`. Verify

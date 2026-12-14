@@ -6,7 +6,7 @@ metadata:
   name: development
   namespace: previews
 spec:
-  runtimeImage: ghcr.io/ewhauser/celld@sha256:NEWDIGEST
+  runtimeImage: ghcr.io/ewhauser/celld@sha256:752dbd43844c509810ef93c63e511820d4f8d01cf128e43564bf01f81978cdfb
   profile: Bucket
   replicas: 1
   serviceAccountName: celld-runtime
@@ -19,7 +19,7 @@ spec:
     zones: [us-east-1a]
     mode: Relaxed
   previews:
-    runtimeImage: ghcr.io/ewhauser/celld@sha256:NEWDIGEST
+    runtimeImage: ghcr.io/ewhauser/celld@sha256:752dbd43844c509810ef93c63e511820d4f8d01cf128e43564bf01f81978cdfb
     serviceAccountName: preview-runtime
     zone: us-east-1a
     storage:

@@ -50,7 +50,7 @@ index, used by the operator's integration and release qualification and
 recommended for fleets that do not need Kafka export:
 
 ```text
-ghcr.io/ewhauser/celld@sha256:NEWDIGEST
+ghcr.io/ewhauser/celld@sha256:752dbd43844c509810ef93c63e511820d4f8d01cf128e43564bf01f81978cdfb
 ```
 
 The standard image includes the bucket export sink. Export remains disabled
@@ -75,7 +75,7 @@ For `spec.export.sink: Kafka`, explicitly select the
 `v0.6.3-ewhauser.2-kafka` variant, built with `export-kafka`:
 
 ```text
-ghcr.io/ewhauser/celld@sha256:NEWKAFKADIGEST
+ghcr.io/ewhauser/celld@sha256:65ef376603b09b0ad9c7d031dbd8cbc34df5ea026cdb16d4b7bc99ff09e9b669
 ```
 
 This Linux amd64/arm64 index supports both bucket and Kafka sinks and comes
