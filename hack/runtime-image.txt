@@ -1,1 +1,1 @@
-ghcr.io/ewhauser/celld@sha256:1c0d854cd2af39fa439f163d5b88a19c7bccefd25fe35e2c0e1f43b3d886f424
+ghcr.io/ewhauser/celld@sha256:752dbd43844c509810ef93c63e511820d4f8d01cf128e43564bf01f81978cdfb

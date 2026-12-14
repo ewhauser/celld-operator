@@ -13,20 +13,20 @@ Use an explicit compatible fork image; the operator supplies no default runtime 
 | Persistent storage | EBS CSI (hostpath CSI in local tests), RWOP, `Delete` reclaim policy and `WaitForFirstConsumer`. |
 | Capacity policy | Metrics Server for built-in observations; Prometheus is optional. |
 
-The [fork release](https://github.com/ewhauser/celld/releases/tag/v0.6.1-ewhauser.3)
-is based on upstream v0.6.1. Its standard Linux amd64/arm64 index is:
+The [fork release](https://github.com/ewhauser/celld/releases/tag/v0.6.3-ewhauser.2)
+is based on upstream v0.6.3. Its standard Linux amd64/arm64 index is:
 
 ```text
-ghcr.io/ewhauser/celld@sha256:1c0d854cd2af39fa439f163d5b88a19c7bccefd25fe35e2c0e1f43b3d886f424
+ghcr.io/ewhauser/celld@sha256:752dbd43844c509810ef93c63e511820d4f8d01cf128e43564bf01f81978cdfb
 ```
 
-The source revision is `5fa3bd04cefd08169dd49a9cf9cf46d65faaa775`. Verify
+The source revision is `1fde2e840598656eeee973798a1ed04e6be6a4d6`. Verify
 source, platform and digest for the artifact you deploy. The fork never counts
 an unreachable peer as holding no copy of a write, and it lets an idle leader
 stop depending on a departed member; stock upstream releases do neither. A
 syntactically valid pin does not establish runtime/storage-format qualification.
 
-Use the standard `0.6.1-ewhauser.3` artifact above for new fleets. Select the
+Use the standard `0.6.3-ewhauser.2` artifact above for new fleets. Select the
 [Kafka variant](../../contracts/runtime-versions/#kafka-variant) explicitly only
 when Kafka export is needed; export remains off until configured. Older fork
 builds have these known issues and fixes:
@@ -43,6 +43,9 @@ builds have these known issues and fixes:
 | `0.6.1-ewhauser.1` | Moves to upstream v0.6.1 and adds change export (bucket sink in release images) and the optional DynamoDB control plane. |
 | `0.6.1-ewhauser.2` | Reduces storage and change-export CPU and allocation overhead. |
 | `0.6.1-ewhauser.3` | Adds release binaries and a multi-architecture `-kafka` image with the Kafka sink compiled in. |
+| `0.6.2-ewhauser.5` | Moves to upstream v0.6.2, fixes stalled transactions and hung peer tunnels, and adds MSK IAM sign-in to the Kafka sink. |
+| `0.6.3-ewhauser.1` | Moves to upstream v0.6.3 (TLS fixes, refuses to start a cell whose ownership record is lost). |
+| `0.6.3-ewhauser.2` | Serves workload tokens on loopback for `spec.identity.projectedTokens`. |
 
 A fleet on `0.6.0-ewhauser.1` rolls to `0.6.0-ewhauser.2`, which rolls to
 `0.6.1-ewhauser.1`. A PersistentFleet
